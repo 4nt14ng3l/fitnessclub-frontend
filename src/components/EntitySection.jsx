@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import {
+  Alert, Box, Button, Card, CardActions, CardContent, CircularProgress, Grid,
+  Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead,
+  TableRow, ToggleButton, ToggleButtonGroup, Typography,
+} from '@mui/material';
 import { EntityForm } from './EntityForm';
 import { LibraryTable } from './LibraryTable';
+import { ConfirmModal } from './ConfirmModal';
 
 export function EntitySection({
-  title,
-  entity,
-  fields,
-  addLabel,
-  saveLabel,
-  useLibraryTable = false,
+  title, entity, fields, addLabel, saveLabel, useLibraryTable = false,
 }) {
   const dispatch = useDispatch();
   const items = useSelector(entity.selectors.selectItems);
@@ -17,6 +18,7 @@ export function EntitySection({
 
   const [editingItem, setEditingItem] = useState(null);
   const [viewMode, setViewMode] = useState('table');
+  const [deleteTarget, setDeleteTarget] = useState(null);
 
   useEffect(() => {
     dispatch(entity.actions.fetchItems());
@@ -31,139 +33,119 @@ export function EntitySection({
     }
   };
 
-  const handleDelete = (id) => {
-    dispatch(entity.actions.deleteItem(id));
-    if (editingItem?.id === id) setEditingItem(null);
+  const confirmDelete = () => {
+    dispatch(entity.actions.deleteItem(deleteTarget.id));
+    if (editingItem?.id === deleteTarget.id) setEditingItem(null);
+    setDeleteTarget(null);
   };
 
   return (
-    <>
-      <EntityForm
-        fields={fields}
-        editingItem={editingItem}
-        onSubmit={handleSubmit}
-        onCancel={() => setEditingItem(null)}
-        submitting={submitting}
-        addLabel={addLabel}
-        saveLabel={saveLabel}
-      />
+    <Stack spacing={3}>
+      {/* Форма с валидацией */}
+      <Paper sx={{ p: 2 }}>
+        <EntityForm
+          fields={fields}
+          editingItem={editingItem}
+          onSubmit={handleSubmit}
+          onCancel={() => setEditingItem(null)}
+          submitting={submitting}
+          addLabel={addLabel}
+          saveLabel={saveLabel}
+        />
+      </Paper>
 
-      <hr className="divider" />
+      <Stack direction="row" justifyContent="space-between" alignItems="center">
+        <Typography variant="h5">{title}</Typography>
+        {/* две вьюхи */}
+        <ToggleButtonGroup exclusive size="small" value={viewMode}
+          onChange={(_, v) => v && setViewMode(v)}>
+          <ToggleButton value="table">📋 Таблица</ToggleButton>
+          <ToggleButton value="cards">🎴 Карточки</ToggleButton>
+        </ToggleButtonGroup>
+      </Stack>
 
-      <div className="view-toggle-container">
-        <h2>{title}</h2>
-        <div className="toggle-buttons">
-          <button
-            className={`btn-toggle ${viewMode === 'table' ? 'active' : ''}`}
-            onClick={() => setViewMode('table')}
-          >
-            📋 Таблица
-          </button>
-          <button
-            className={`btn-toggle ${viewMode === 'cards' ? 'active' : ''}`}
-            onClick={() => setViewMode('cards')}
-          >
-            🎴 Карточки
-          </button>
-        </div>
-      </div>
-
-      {/* Спиннер загрузки таблицы */}
       {loading && (
-        <div className="spinner-container">
-          <div className="spinner" />
-          <span>Загрузка данных...</span>
-        </div>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <CircularProgress size={22} />
+          <Typography>Загрузка данных...</Typography>
+        </Stack>
       )}
+      {error && <Alert severity="error">Ошибка: {error}</Alert>}
 
-      {/* Вывод ошибки */}
-      {error && <div className="error-banner">Ошибка: {error}</div>}
-
-      {/* Контент после загрузки */}
       {!loading && !error && viewMode === 'table' && (
         useLibraryTable ? (
-          <LibraryTable
-            data={items}
-            fields={fields}
-            onEdit={setEditingItem}
-            onDelete={handleDelete}
-            deletingId={deletingId}
-          />
+          <LibraryTable data={items} fields={fields} onEdit={setEditingItem}
+            onDelete={setDeleteTarget} deletingId={deletingId} />
         ) : (
-          <table className="users-table">
-            <thead>
-              <tr>
-                <th>Id</th>
-                {fields.map((f) => (
-                  <th key={f.name}>{f.label}</th>
+          <TableContainer component={Paper}>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Id</TableCell>
+                  {fields.map((f) => <TableCell key={f.name}>{f.label}</TableCell>)}
+                  <TableCell>Action</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>{item.id}</TableCell>
+                    {fields.map((f) => <TableCell key={f.name}>{item[f.name]}</TableCell>)}
+                    <TableCell>
+                      <Button size="small" onClick={() => setEditingItem(item)}>Edit</Button>
+                      <Button size="small" color="error"
+                        disabled={deletingId === item.id}
+                        onClick={() => setDeleteTarget(item)}>
+                        {deletingId === item.id ? 'Deleting...' : 'Delete'}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const isDeleting = deletingId === item.id;
-                return (
-                  <tr key={item.id}>
-                    <td>{item.id}</td>
-                    {fields.map((f) => (
-                      <td key={f.name}>{item[f.name]}</td>
-                    ))}
-                    <td>
-                      <button onClick={() => setEditingItem(item)} className="btn-table-edit">
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(item.id)}
-                        disabled={isDeleting}
-                        className="btn-table-delete"
-                      >
-                        {isDeleting && <span className="btn-spinner" />}
-                        {isDeleting ? 'Deleting...' : 'Delete'}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )
       )}
 
       {!loading && !error && viewMode === 'cards' && (
-        <div className="cards-grid">
-          {items.map((item) => {
-            const isDeleting = deletingId === item.id;
-            const firstField = fields[0]?.name;
-            const secondField = fields[1]?.name;
-            const thirdField = fields[2]?.name;
-
-            return (
-              <div className="user-card" key={item.id}>
-                <div className="card-avatar">👤</div>
-                <h3>
-                  {item[firstField]} {item[secondField]}
-                </h3>
-                <p className="card-email">✉ {item[thirdField]}</p>
-                <p className="card-id">ID: {item.id}</p>
-                <div className="card-actions">
-                  <button onClick={() => setEditingItem(item)} className="btn-edit-sm">
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(item.id)}
-                    disabled={isDeleting}
-                    className="btn-delete-sm"
-                  >
-                    {isDeleting && <span className="btn-spinner" />}
-                    {isDeleting ? '...' : 'Delete'}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <Grid container spacing={2}>
+          {items.map((item) => (
+            <Grid item xs={12} sm={6} md={4} key={item.id}>
+              <Card elevation={2}>
+                <CardContent>
+                  <Typography variant="h6">
+                    {item.firstName ? `${item.firstName} ${item.lastName ?? ''}` : item.title}
+                  </Typography>
+                  {fields.map((f) => (
+                    <Typography key={f.name} variant="body2" color="text.secondary">
+                      {f.label}: {item[f.name]}
+                    </Typography>
+                  ))}
+                  <Typography variant="caption">ID: {item.id}</Typography>
+                </CardContent>
+                <CardActions>
+                  <Button size="small" onClick={() => setEditingItem(item)}>Edit</Button>
+                  <Button size="small" color="error"
+                    disabled={deletingId === item.id}
+                    onClick={() => setDeleteTarget(item)}>
+                    {deletingId === item.id ? <CircularProgress size={16} /> : 'Delete'}
+                  </Button>
+                </CardActions>
+              </Card>
+            </Grid>
+          ))}
+        </Grid>
       )}
-    </>
+
+      {/* модалка подтверждения */}
+      <ConfirmModal
+        open={!!deleteTarget}
+        title="Подтвердите удаление"
+        text={`Удалить запись с ID ${deleteTarget?.id}?`}
+        busy={deletingId === deleteTarget?.id}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
+    </Stack>
   );
 }

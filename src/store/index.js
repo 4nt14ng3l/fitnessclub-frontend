@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { createEntitySlice } from './createEntitySlice';
+import themeReducer from './themeSlice';
 
 export const usersEntity = createEntitySlice('users', '/api/users', [
   { id: 1, firstName: 'John', lastName: 'Doe', email: 'john@gmail.com' },
@@ -22,5 +23,6 @@ export const store = configureStore({
     users: usersEntity.reducer,
     employees: employeesEntity.reducer,
     workouts: workoutsEntity.reducer,
+    theme: themeReducer,
   },
 });

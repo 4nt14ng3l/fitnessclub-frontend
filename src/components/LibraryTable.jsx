@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import { useReactTable, getCoreRowModel, flexRender } from '@tanstack/react-table';
+import {
+  Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
+} from '@mui/material';
 
 export function LibraryTable({ data, fields, onEdit, onDelete, deletingId }) {
   const columns = useMemo(
     () => [
       { accessorKey: 'id', header: 'Id' },
-      ...fields.map((f) => ({
-        accessorKey: f.name,
-        header: f.label,
-      })),
+      ...fields.map((f) => ({ accessorKey: f.name, header: f.label })),
       {
         id: 'actions',
         header: 'Action',
@@ -17,17 +17,11 @@ export function LibraryTable({ data, fields, onEdit, onDelete, deletingId }) {
           const isDeleting = deletingId === item.id;
           return (
             <>
-              <button onClick={() => onEdit(item)} className="btn-table-edit">
-                Edit
-              </button>
-              <button
-                onClick={() => onDelete(item.id)}
-                disabled={isDeleting}
-                className="btn-table-delete"
-              >
-                {isDeleting && <span className="btn-spinner" />}
+              <Button size="small" onClick={() => onEdit(item)}>Edit</Button>
+              <Button size="small" color="error" disabled={isDeleting}
+                onClick={() => onDelete(item)}>
                 {isDeleting ? 'Deleting...' : 'Delete'}
-              </button>
+              </Button>
             </>
           );
         },
@@ -36,36 +30,34 @@ export function LibraryTable({ data, fields, onEdit, onDelete, deletingId }) {
     [fields, onEdit, onDelete, deletingId]
   );
 
-  const table = useReactTable({
-    data,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  });
+  const table = useReactTable({ data, columns, getCoreRowModel: getCoreRowModel() });
 
   return (
-    <table className="users-table">
-      <thead>
-        {table.getHeaderGroups().map((hg) => (
-          <tr key={hg.id}>
-            {hg.headers.map((header) => (
-              <th key={header.id}>
-                {flexRender(header.column.columnDef.header, header.getContext())}
-              </th>
-            ))}
-          </tr>
-        ))}
-      </thead>
-      <tbody>
-        {table.getRowModel().rows.map((row) => (
-          <tr key={row.id}>
-            {row.getVisibleCells().map((cell) => (
-              <td key={cell.id}>
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <TableContainer component={Paper}>
+      <Table>
+        <TableHead>
+          {table.getHeaderGroups().map((hg) => (
+            <TableRow key={hg.id}>
+              {hg.headers.map((h) => (
+                <TableCell key={h.id}>
+                  {flexRender(h.column.columnDef.header, h.getContext())}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableHead>
+        <TableBody>
+          {table.getRowModel().rows.map((row) => (
+            <TableRow key={row.id}>
+              {row.getVisibleCells().map((cell) => (
+                <TableCell key={cell.id}>
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </TableContainer>
   );
 }
